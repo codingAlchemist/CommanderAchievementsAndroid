@@ -1,0 +1,27 @@
+package com.example.commanderachievements.di
+
+import com.example.commanderachievements.api.ApiService
+import com.example.commanderachievements.api.BaseApiResponse
+import com.example.commanderachievements.api.NetworkResult
+import com.example.commanderachievements.api.requests.LoginRequest
+import com.example.commanderachievements.models.Player
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.flow.flowOn
+import javax.inject.Inject
+
+interface ApiRepositoryInterface {
+    suspend fun login(loginRequest: LoginRequest): Flow<NetworkResult<Player>>
+}
+
+class ApiRepository @Inject constructor(private val apiService: ApiService) : BaseApiResponse(),
+    ApiRepositoryInterface {
+    override suspend fun login(loginRequest: LoginRequest): Flow<NetworkResult<Player>> {
+        return flow {
+            emit( safeApiCall {apiService.login(loginRequest)})
+        }.flowOn(Dispatchers.IO)
+    }
+
+
+}
