@@ -4,6 +4,7 @@ import com.example.commanderachievements.api.ApiService
 import com.example.commanderachievements.api.BaseApiResponse
 import com.example.commanderachievements.api.NetworkResult
 import com.example.commanderachievements.api.requests.LoginRequest
+import com.example.commanderachievements.models.Achievement
 import com.example.commanderachievements.models.Player
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
@@ -13,6 +14,7 @@ import javax.inject.Inject
 
 interface ApiRepositoryInterface {
     suspend fun login(loginRequest: LoginRequest): Flow<NetworkResult<Player>>
+    suspend fun getAchievements(): Flow<NetworkResult<Array<Achievement>>>
 }
 
 class ApiRepository @Inject constructor(private val apiService: ApiService) : BaseApiResponse(),
@@ -23,5 +25,9 @@ class ApiRepository @Inject constructor(private val apiService: ApiService) : Ba
         }.flowOn(Dispatchers.IO)
     }
 
-
+    override suspend fun getAchievements(): Flow<NetworkResult<Array<Achievement>>> {
+        return flow {
+            emit( safeApiCall {apiService.getAchievements()})
+        }.flowOn(Dispatchers.IO)
+    }
 }

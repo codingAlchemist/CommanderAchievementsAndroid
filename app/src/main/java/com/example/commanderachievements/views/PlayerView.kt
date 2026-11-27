@@ -17,6 +17,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
@@ -31,7 +32,8 @@ import com.example.commanderachievements.viewmodels.PlayerViewModel
 
 @Composable
 fun PlayerView(
-    viewModel: PlayerViewModel = hiltViewModel()
+    viewModel: PlayerViewModel = hiltViewModel(),
+    onSoloGameClick: () -> Unit = {}
 ) {
     val player by viewModel.playerData.collectAsState()
 
@@ -40,11 +42,20 @@ fun PlayerView(
             containerColor = Color.Transparent,
             topBar = {
                 CenterAlignedTopAppBar(
-                    title = { Text("Commander Profile", fontWeight = FontWeight.Bold) },
+                    title = { player?.playerName?.let { Text(it, fontWeight = FontWeight.Bold) } },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = Color.Transparent
                     )
                 )
+            },
+            floatingActionButton = {
+                FloatingActionButton(
+                    onClick = {
+                    },
+                    containerColor = Color.White
+                ) {
+                    Icon(imageVector = Icons.Default.Output, contentDescription = "Settings")
+                }
             }
         ) { paddingValues ->
             Box(
@@ -53,7 +64,7 @@ fun PlayerView(
                     .padding(paddingValues)
             ) {
                 player?.let {
-                    PlayerProfileContent(it)
+                    PlayerProfileContent(it, onSoloGameClick)
                 } ?: run {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator()
@@ -65,7 +76,7 @@ fun PlayerView(
 }
 
 @Composable
-fun PlayerProfileContent(player: Player) {
+fun PlayerProfileContent(player: Player, onSoloGameClick: () -> Unit = {}) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -151,7 +162,7 @@ fun PlayerProfileContent(player: Player) {
 
         // Game Mode Action Buttons
         Button(
-            onClick = { /* Handle Solo Game */ },
+            onClick = onSoloGameClick,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp),

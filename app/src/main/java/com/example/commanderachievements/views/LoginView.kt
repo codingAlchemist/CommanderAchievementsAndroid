@@ -1,4 +1,4 @@
-@file:OptIn(ExperimentalMaterial3Api::class)
+ @file:OptIn(ExperimentalMaterial3Api::class)
 
 package com.example.commanderachievements.views
 
@@ -126,6 +126,12 @@ fun LoginContent(
                     if (loginResponse is NetworkResult.Error) {
                         Text(
                             text = loginResponse.message ?: "Login failed",
+                            color = MaterialTheme.colorScheme.error,
+                            style = MaterialTheme.typography.bodyMedium
+                        )
+                    } else {
+                        Text(
+                            text = loginResponse?.message ?: "Login failed",
                             color = MaterialTheme.colorScheme.error,
                             style = MaterialTheme.typography.bodyMedium
                         )

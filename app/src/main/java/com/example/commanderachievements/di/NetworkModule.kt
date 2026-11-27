@@ -17,13 +17,12 @@ import retrofit2.adapter.rxjava2.RxJava2CallAdapterFactory
 import retrofit2.converter.gson.GsonConverterFactory
 import java.io.IOException
 import javax.inject.Singleton
-import javax.net.ssl.HttpsURLConnection
 
 
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
-    private const val BASE_URL = "https://www.jasonandbrandycreations.com/api/"
+    private const val BASE_URL = "https://jasonandbrandycreations.com/api/"
     private const val BASE_URL_LOCAL = "http://10.0.2.2:3000/api/"
     private fun bodyToString(request: Request): String? {
         return try {
@@ -42,13 +41,6 @@ object NetworkModule {
         logging.level = HttpLoggingInterceptor.Level.BODY
         return OkHttpClient.Builder()
             .addInterceptor(logging)
-            .hostnameVerifier { hostname, session ->
-                if (hostname.contains("jasonandbrandycreations.com")) {
-                    true
-                } else {
-                    HttpsURLConnection.getDefaultHostnameVerifier().verify(hostname, session)
-                }
-            }
             .addInterceptor { chain ->
                 chain.request().newBuilder().build().let(chain::proceed)
             }.build()
