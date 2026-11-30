@@ -15,10 +15,11 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Add
 import androidx.compose.material.icons.filled.Output
 import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -31,7 +32,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -55,7 +56,8 @@ private val TopBarButtonBorder = Color(0xFF64B5F6)
 @Composable
 fun GameView(
     gameViewModel: GameViewModel = hiltViewModel(),
-    onAchievementClick: (Achievement) -> Unit = {}
+    onAchievementClick: (Achievement) -> Unit = {},
+    onLogoutClick: () -> Unit = {}
 ) {
     val achievements by gameViewModel.randomAchievements.collectAsState()
     val loadError by gameViewModel.loadError.collectAsState()
@@ -64,7 +66,8 @@ fun GameView(
         achievements = achievements,
         loadError = loadError,
         onRefreshClick = gameViewModel::refreshRandomAchievements,
-        onAchievementClick = onAchievementClick
+        onAchievementClick = onAchievementClick,
+        onLogoutClick = onLogoutClick
     )
 }
 
@@ -128,40 +131,48 @@ private fun GameTopBar(
 }
 
 @Composable
-private fun SettingsDialog(onDismiss: () -> Unit) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = TopBarButtonColor,
-        title = { Text("Settings", fontWeight = FontWeight.Bold, color = Color.Black) },
-        text = { Text("No settings available yet.", color = Color.Black) },
-        confirmButton = {
-            TextButton(onClick = onDismiss) {
-                Text("Close", color = Color.Black)
-            }
-        }
-    )
-}
-
-@Composable
-private fun GameScreen(
+internal fun GameScreen(
     achievements: List<Achievement>,
     loadError: String?,
     onRefreshClick: () -> Unit = {},
     onNewGameClick: () -> Unit = {},
     onSettingsClick: () -> Unit = {},
-    onAchievementClick: (Achievement) -> Unit = {}
+    onAchievementClick: (Achievement) -> Unit = {},
+    onLogoutClick: () -> Unit = {}
 ) {
-    var showSettings by remember { mutableStateOf(false) }
-
+    var showSettings by rememberSaveable { mutableStateOf(false) }
+    var showPoisonCounters by rememberSaveable { mutableStateOf(false) }
+    var showExperienceCounters by rememberSaveable { mutableStateOf(false) }
+    var showManaTracker by rememberSaveable { mutableStateOf(true) }
+    var poisonCount by rememberSaveable { mutableStateOf(0) }
+    var experienceCount by rememberSaveable { mutableStateOf(0) }
+    var showLifeCounter by rememberSaveable { mutableStateOf(false) }
+    var lifeTotal by rememberSaveable { mutableStateOf(40) }
+    var manaCounts by rememberSaveable { mutableStateOf(IntArray(ManaColor.entries.size)) }
     if (showSettings) {
-        SettingsDialog(onDismiss = { showSettings = false })
+        SettingsDialog(
+            showPoisonCounters = showPoisonCounters,
+            onShowPoisonCountersChange = { showPoisonCounters = it },
+            showExperienceCounters = showExperienceCounters,
+            onShowExperienceCountersChange = { showExperienceCounters = it },
+            showManaTracker = showManaTracker,
+            onShowManaTrackerChange = { showManaTracker = it },
+            showLifeCounter = showLifeCounter,
+            onShowLifeCounter = { showLifeCounter = it },
+            onDismiss = { showSettings = false }
+        )
     }
 
     Scaffold(
         containerColor = Color.Transparent,
         topBar = {
             GameTopBar(
-                onNewGameClick = onNewGameClick,
+                onNewGameClick = {
+                    poisonCount = 0
+                    experienceCount = 0
+                    manaCounts = IntArray(ManaColor.entries.size)
+                    onNewGameClick()
+                },
                 onRefreshClick = onRefreshClick,
                 onSettingsClick = {
                     onSettingsClick()
@@ -171,11 +182,10 @@ private fun GameScreen(
         },
         floatingActionButton = {
             FloatingActionButton(
-                onClick = {
-                },
+                onClick = onLogoutClick,
                 containerColor = Color.Black
             ) {
-                Icon(imageVector = Icons.Default.Output, contentDescription = "Settings")
+                Icon(imageVector = Icons.Default.Output, contentDescription = "Log out")
             }
         }
     ) { paddingValues ->
@@ -185,6 +195,35 @@ private fun GameScreen(
                 .padding(paddingValues)
                 .verticalScroll(rememberScrollState())
         ) {
+            if (showPoisonCounters) {
+                GameCounter(
+                    label = "Poison counters",
+                    count = poisonCount,
+                    onCountChange = { poisonCount = it }
+                )
+            }
+            if (showExperienceCounters) {
+                GameCounter(
+                    label = "Experience counters",
+                    count = experienceCount,
+                    onCountChange = { experienceCount = it }
+                )
+            }
+            if (showManaTracker) {
+                ManaTracker(
+                    counts = manaCounts,
+                    onCountChange = { color, count ->
+                        manaCounts = manaCounts.copyOf().also { it[color.ordinal] = count }
+                    }
+                )
+            }
+            if (showLifeCounter) {
+                GameCounter(
+                    label = "Life total",
+                    count = lifeTotal,
+                    onCountChange = { lifeTotal = it }
+                )
+            }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -256,6 +295,36 @@ private fun GameScreen(
                         }
                     }
                 }
+            }
+        }
+    }
+}
+
+@Composable
+private fun GameCounter(label: String, count: Int, onCountChange: (Int) -> Unit) {
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(4.dp),
+        shape = RoundedCornerShape(24.dp),
+        color = TopBarButtonColor
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Text(
+                text = "$label: $count",
+                modifier = Modifier.weight(1f),
+                fontWeight = FontWeight.Bold,
+                color = Color.Black
+            )
+            IconButton(onClick = { onCountChange(count - 1) }, enabled = count > 0) {
+                Icon(Icons.Default.Remove, contentDescription = "Remove $label", tint = Color.Black)
+            }
+            IconButton(onClick = { onCountChange(count + 1) }, enabled = count < Int.MAX_VALUE) {
+                Icon(Icons.Default.Add, contentDescription = "Add $label", tint = Color.Black)
             }
         }
     }

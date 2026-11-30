@@ -11,6 +11,20 @@ import javax.inject.Inject
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlin.random.Random
+
+internal fun selectAchievements(
+    available: List<Achievement>,
+    current: List<Achievement>,
+    random: Random = Random.Default
+): List<Achievement> {
+    val currentIds = current.mapTo(mutableSetOf()) { it.id }
+    val (newAchievements, previousAchievements) = available.distinctBy { it.id }
+        .partition { it.id !in currentIds }
+    return (newAchievements.shuffled(random) + previousAchievements.shuffled(random)).take(3)
+}
 
 @HiltViewModel
 class GameViewModel @Inject constructor(
@@ -19,13 +33,20 @@ class GameViewModel @Inject constructor(
 ) : ViewModel() {
     private val _randomAchievements = MutableStateFlow<List<Achievement>>(emptyList())
     val randomAchievements: StateFlow<List<Achievement>> = _randomAchievements
+    private val selectionMutex = Mutex()
 
-    suspend fun getRandomAchievements(): List<Achievement> =
-        achievementDao.getAll().shuffled().take(3)
+    private suspend fun selectRandomAchievements() {
+        selectionMutex.withLock {
+            _randomAchievements.value = selectAchievements(
+                available = achievementDao.getAll(),
+                current = _randomAchievements.value
+            )
+        }
+    }
 
     fun refreshRandomAchievements() {
         viewModelScope.launch {
-            _randomAchievements.value = getRandomAchievements()
+            selectRandomAchievements()
         }
     }
 
@@ -50,7 +71,7 @@ class GameViewModel @Inject constructor(
                         _loadError.value = result.message ?: "Failed to load achievements."
                     }
                 }
-                _randomAchievements.value = getRandomAchievements()
+                selectRandomAchievements()
             }
         }
     }

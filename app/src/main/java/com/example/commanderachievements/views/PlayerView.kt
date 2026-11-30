@@ -33,7 +33,11 @@ import com.example.commanderachievements.viewmodels.PlayerViewModel
 @Composable
 fun PlayerView(
     viewModel: PlayerViewModel = hiltViewModel(),
-    onSoloGameClick: () -> Unit = {}
+    onSoloGameClick: () -> Unit = {},
+    onHostGameClick: () -> Unit = {},
+    onJoinGameClick: () -> Unit = {},
+    onCompletedAchievementsClick: () -> Unit = {},
+    onLogoutClick: () -> Unit = {}
 ) {
     val player by viewModel.playerData.collectAsState()
 
@@ -50,11 +54,10 @@ fun PlayerView(
             },
             floatingActionButton = {
                 FloatingActionButton(
-                    onClick = {
-                    },
+                    onClick = onLogoutClick,
                     containerColor = Color.White
                 ) {
-                    Icon(imageVector = Icons.Default.Output, contentDescription = "Settings")
+                    Icon(imageVector = Icons.Default.Output, contentDescription = "Log out")
                 }
             }
         ) { paddingValues ->
@@ -64,7 +67,13 @@ fun PlayerView(
                     .padding(paddingValues)
             ) {
                 player?.let {
-                    PlayerProfileContent(it, onSoloGameClick)
+                    PlayerProfileContent(
+                        player = it,
+                        onSoloGameClick = onSoloGameClick,
+                        onHostGameClick = onHostGameClick,
+                        onJoinGameClick = onJoinGameClick,
+                        onCompletedAchievementsClick = onCompletedAchievementsClick
+                    )
                 } ?: run {
                     Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                         CircularProgressIndicator()
@@ -76,7 +85,13 @@ fun PlayerView(
 }
 
 @Composable
-fun PlayerProfileContent(player: Player, onSoloGameClick: () -> Unit = {}) {
+fun PlayerProfileContent(
+    player: Player,
+    onSoloGameClick: () -> Unit = {},
+    onHostGameClick: () -> Unit = {},
+    onJoinGameClick: () -> Unit = {},
+    onCompletedAchievementsClick: () -> Unit = {}
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -180,7 +195,7 @@ fun PlayerProfileContent(player: Player, onSoloGameClick: () -> Unit = {}) {
         Spacer(modifier = Modifier.height(12.dp))
 
         Button(
-            onClick = { /* Handle Join Game */ },
+            onClick = onJoinGameClick,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp),
@@ -198,7 +213,7 @@ fun PlayerProfileContent(player: Player, onSoloGameClick: () -> Unit = {}) {
         Spacer(modifier = Modifier.height(12.dp))
 
         Button(
-            onClick = { /* Handle Host Game */ },
+            onClick = onHostGameClick,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp),
@@ -217,7 +232,7 @@ fun PlayerProfileContent(player: Player, onSoloGameClick: () -> Unit = {}) {
 
         // Completed Achievements Button (Darker Theme)
         Button(
-            onClick = { /* Handle Completed Achievements */ },
+            onClick = onCompletedAchievementsClick,
             modifier = Modifier
                 .fillMaxWidth()
                 .height(50.dp),
