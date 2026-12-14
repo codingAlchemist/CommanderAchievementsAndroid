@@ -31,6 +31,7 @@ import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.tooling.preview.Devices.PIXEL_7_PRO
@@ -61,12 +62,13 @@ fun StartView(
         Spacer(modifier = Modifier.weight(0.55f))
 
         Text(
-            text = "Commander\nAchievements",
+            text = "Commander Achievements",
             modifier = Modifier.alpha(titleAlpha),
             color = Color.Black,
-            fontSize = 68.sp,
-            lineHeight = 72.sp,
-            fontWeight = FontWeight.ExtraBold
+            fontSize = 42.sp,
+            fontWeight = FontWeight.ExtraBold,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
 
         Spacer(modifier = Modifier.height(48.dp))
