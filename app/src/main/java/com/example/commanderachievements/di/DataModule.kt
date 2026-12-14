@@ -25,7 +25,10 @@ class DataModule {
             context,
             AchievementDatabase::class.java,
             "achievement_database"
-        ).addMigrations(MIGRATION_1_2).build()
+        )
+            .addMigrations(MIGRATION_1_2)
+            .fallbackToDestructiveMigration(false)
+            .build()
     }
 
     private val MIGRATION_1_2 = object : Migration(1, 2) {

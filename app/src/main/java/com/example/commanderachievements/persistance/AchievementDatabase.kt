@@ -7,7 +7,7 @@ import com.example.commanderachievements.dao.CompletedAchievementDao
 import com.example.commanderachievements.models.Achievement
 import com.example.commanderachievements.models.CompletedAchievement
 
-@Database(entities = [Achievement::class, CompletedAchievement::class], version = 2, exportSchema = false)
+@Database(entities = [Achievement::class, CompletedAchievement::class], version = 3, exportSchema = false)
 abstract class AchievementDatabase: RoomDatabase() {
     abstract fun achievementDao(): AchievementDao
 

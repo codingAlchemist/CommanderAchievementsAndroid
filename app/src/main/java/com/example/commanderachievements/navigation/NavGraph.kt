@@ -5,110 +5,132 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.rememberNavController
-import androidx.navigation.toRoute
-import com.example.commanderachievements.viewmodels.SessionViewModel
+import com.example.commanderachievements.viewmodels.GameViewModel
 import com.example.commanderachievements.views.AchievementDetailView
-import com.example.commanderachievements.views.CompletedAchievementsView
+import com.example.commanderachievements.views.GameCreationView
 import com.example.commanderachievements.views.GameView
-import com.example.commanderachievements.views.BluetoothLobbyView
-import com.example.commanderachievements.views.LoginView
-import com.example.commanderachievements.views.PlayerView
-import kotlinx.coroutines.launch
+import com.example.commanderachievements.views.StartView
 import kotlinx.serialization.Serializable
-
-@Serializable
-object LoginRoute
-
-@Serializable
-object HomeRoute
 
 @Serializable
 object GameRoute
 
 @Serializable
-data class LobbyRoute(val hosting: Boolean)
+object GameCreationRoute
 
 @Serializable
-data class AchievementDetailRoute(val achievementId: String)
+object StartGameRoute
 
 @Serializable
-object CompletedAchievementsRoute
+data class AchievementDetailRoute(
+    val achievementId: String,
+    val title: String,
+    val description: String,
+    val rarity: String,
+    val category: String,
+    val points: Int,
+    val scoringPlayerID: String? = null,
+    val scoringPlayerName: String = "Unknown Player",
+    val reward: String,
+    val isCompletedInCurrentGame: Boolean = false,
+    val completedByPlayerName: String? = null
+)
 
 @Composable
-fun NavGraph(sessionViewModel: SessionViewModel = hiltViewModel()) {
+fun NavGraph() {
     val navController = rememberNavController()
-    val scope = rememberCoroutineScope()
-    var startDestination by remember { mutableStateOf<Any?>(null) }
-
-    LaunchedEffect(Unit) {
-        startDestination = if (sessionViewModel.isLoggedIn()) HomeRoute else LoginRoute
-    }
-
-    val start = startDestination ?: return
-
-    val onLogout: () -> Unit = {
-        scope.launch {
-            sessionViewModel.logout()
-            navController.navigate(LoginRoute) {
-                popUpTo(0) { inclusive = true }
-            }
-        }
-    }
+    var gamePlayers by remember { mutableStateOf<List<String>>(emptyList()) }
+    var gamePlayerScores by remember { mutableStateOf<Map<String, Int>>(emptyMap()) }
+    var completedAchievementsById by remember { mutableStateOf<Map<String, String>>(emptyMap()) }
 
     NavHost(
         navController = navController,
-        startDestination = start
+        startDestination = StartGameRoute
     ) {
-        composable<LoginRoute> {
-            LoginView(
-                onLoginSuccess = {
-                    navController.navigate(HomeRoute) {
-                        popUpTo(LoginRoute) { inclusive = true }
+        composable<GameRoute> {
+            GameView(
+                initialPlayerNames = gamePlayers,
+                initialPlayerScores = gamePlayerScores,
+                completedAchievementsById = completedAchievementsById,
+                onAchievementClick = { achievement, scoringPlayerID, scoringPlayerName ->
+                    navController.navigate(
+                        AchievementDetailRoute(
+                            achievementId = achievement.id,
+                            title = achievement.title,
+                            description = achievement.description,
+                            rarity = achievement.rarity,
+                            category = achievement.category,
+                            points = achievement.points,
+                            scoringPlayerID = scoringPlayerID,
+                            scoringPlayerName = scoringPlayerName,
+                            reward = achievement.reward,
+                            isCompletedInCurrentGame = completedAchievementsById.containsKey(achievement.id),
+                            completedByPlayerName = completedAchievementsById[achievement.id]
+                        )
+                    )
+                },
+                onRefreshTapped = {
+                    completedAchievementsById = emptyMap()
+                },
+                onLogoutClick = {
+                    navController.navigate(GameCreationRoute) {
+                        popUpTo(GameCreationRoute) { inclusive = false }
                     }
                 }
             )
         }
-        
-        composable<HomeRoute> {
-            PlayerView(
-                onSoloGameClick = { navController.navigate(GameRoute) },
-                onHostGameClick = { navController.navigate(LobbyRoute(hosting = true)) },
-                onJoinGameClick = { navController.navigate(LobbyRoute(hosting = false)) },
-                onCompletedAchievementsClick = { navController.navigate(CompletedAchievementsRoute) },
-                onLogoutClick = onLogout
+
+        composable<GameCreationRoute> {
+            GameCreationView(
+                showBackButton = false,
+                onBackClick = {},
+                onStartGame = { players ->
+                    gamePlayers = players
+                    gamePlayerScores = emptyMap()
+                    completedAchievementsById = emptyMap()
+                    navController.navigate(GameRoute)
+                }
             )
         }
 
-        composable<GameRoute> {
-            GameView(
-                onAchievementClick = { achievement ->
-                    navController.navigate(AchievementDetailRoute(achievement.id))
+        composable<StartGameRoute> {
+            val gameViewModel: GameViewModel = hiltViewModel()
+            LaunchedEffect(Unit) {
+                gameViewModel.ensureAchievementsAvailableOnStart()
+            }
+            StartView(
+                click = {
+                    navController.navigate(GameCreationRoute) {
+                        popUpTo(StartGameRoute) { inclusive = true }
+                    }
                 },
-                onLogoutClick = onLogout
+                onReplaceSavedAchievementsClick = {
+                    gameViewModel.replaceSavedAchievements()
+                }
             )
-        }
-
-        composable<LobbyRoute> { entry ->
-            val route = entry.toRoute<LobbyRoute>()
-            BluetoothLobbyView(hosting = route.hosting, onBackClick = { navController.popBackStack() })
         }
 
         composable<AchievementDetailRoute> {
             AchievementDetailView(
                 onBackClick = { navController.popBackStack() },
-                onCompleteClick = { navController.popBackStack() }
-            )
-        }
-
-        composable<CompletedAchievementsRoute> {
-            CompletedAchievementsView(
-                onBackClick = { navController.popBackStack() }
+                onCompleteClick = { navController.popBackStack() },
+                onAchievementCompleted = { achievementID, points, scoringPlayerID, scoringPlayerName ->
+                    val playerID = scoringPlayerID?.trim().orEmpty()
+                    if (points > 0 && playerID.isNotEmpty()) {
+                        val currentScore = gamePlayerScores[playerID] ?: 0
+                        gamePlayerScores = gamePlayerScores + (playerID to (currentScore + points))
+                    }
+                    if (achievementID.isNotEmpty()) {
+                        completedAchievementsById = completedAchievementsById + (
+                            achievementID to scoringPlayerName.ifBlank { "Unknown Player" }
+                            )
+                    }
+                }
             )
         }
     }

@@ -27,6 +27,13 @@ android {
             optimization {
                 enable = false
             }
+            buildConfigField("String", "BASE_URL", "\"https://jasonandbrandycreations.com/api/\"")
+        }
+        debug {
+            optimization {
+                enable = false
+            }
+            buildConfigField("String", "BASE_URL", "\"https://jasonandbrandycreations.com/api/\"")
         }
     }
     compileOptions {
@@ -35,6 +42,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 

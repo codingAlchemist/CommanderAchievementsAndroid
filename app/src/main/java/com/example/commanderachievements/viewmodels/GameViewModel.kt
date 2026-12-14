@@ -8,6 +8,7 @@ import com.example.commanderachievements.di.ApiRepositoryInterface
 import com.example.commanderachievements.models.Achievement
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -50,29 +51,43 @@ class GameViewModel @Inject constructor(
         }
     }
 
-    private val _loadError = MutableStateFlow<String?>(null)
-    val loadError: StateFlow<String?> = _loadError
-
-    init {
+    fun replaceSavedAchievements() {
         viewModelScope.launch {
-            repository.getAchievements().collect { result ->
-                when (result) {
-                    is NetworkResult.Success -> {
-                        val loadedAchievements = result.data
-                        if (loadedAchievements != null) {
-                            achievementDao.insertAll(loadedAchievements.toList())
-                            _loadError.value = null
-                        } else {
-                            _loadError.value = "The achievements response was empty."
-                        }
-                    }
+            achievementDao.deleteAll()
+            fetchAndStoreAchievements()
+        }
+    }
 
-                    is NetworkResult.Error -> {
-                        _loadError.value = result.message ?: "Failed to load achievements."
-                    }
-                }
+    fun ensureAchievementsAvailableOnStart() {
+        viewModelScope.launch {
+            if (achievementDao.getAll().isEmpty()) {
+                fetchAndStoreAchievements()
+            } else {
                 selectRandomAchievements()
             }
         }
+    }
+
+    private val _loadError = MutableStateFlow<String?>(null)
+    val loadError: StateFlow<String?> = _loadError
+
+    private suspend fun fetchAndStoreAchievements() {
+        when (val result = repository.getAchievements().first()) {
+            is NetworkResult.Success -> {
+                val loadedAchievements = result.data
+                if (loadedAchievements != null) {
+                    achievementDao.insertAll(loadedAchievements.toList())
+                    _loadError.value = null
+                } else {
+                    _loadError.value = "The achievements response was empty."
+                }
+            }
+
+            is NetworkResult.Error -> {
+                _loadError.value = result.message ?: "Failed to load achievements."
+            }
+        }
+
+        selectRandomAchievements()
     }
 }

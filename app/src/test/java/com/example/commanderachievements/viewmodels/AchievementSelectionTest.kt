@@ -13,7 +13,8 @@ class AchievementSelectionTest {
         description = "",
         rarity = "",
         category = "",
-        points = 0
+        points = 0,
+        reward = ""
     )
 
     @Test

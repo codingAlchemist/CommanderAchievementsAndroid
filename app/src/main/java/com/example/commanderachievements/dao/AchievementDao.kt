@@ -1,6 +1,7 @@
 package com.example.commanderachievements.dao
 
 import androidx.room.Dao
+import androidx.room.Delete
 import androidx.room.Insert
 import androidx.room.OnConflictStrategy
 import androidx.room.Query
@@ -23,4 +24,10 @@ interface AchievementDao {
 
     @Insert(onConflict = OnConflictStrategy.REPLACE)
     suspend fun insertAll(achievements: List<Achievement>)
+
+    @Query("DELETE FROM achievement")
+    suspend fun deleteAll()
+
+    @Delete
+    suspend fun delete(achievement: Achievement)
 }

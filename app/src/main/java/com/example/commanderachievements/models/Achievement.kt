@@ -10,5 +10,6 @@ data class Achievement(
     val description: String,
     val rarity: String,
     val category: String,
-    val points: Int
+    val points: Int,
+    val reward: String
 )

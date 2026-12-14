@@ -28,13 +28,13 @@ class ApiRepository @Inject constructor(private val apiService: ApiService) : Ba
         }.flowOn(Dispatchers.IO)
     }
 
-    //regio`n achievements
+    //region achievements
     override suspend fun getAchievements(): Flow<NetworkResult<Array<Achievement>>> {
         return flow {
             emit(safeApiCall { apiService.getAchievements() })
         }.flowOn(Dispatchers.IO)
     }
-    //endregion
+
 
     override suspend fun completeAchievement(achievementId: String): Flow<NetworkResult<CompleteAchievement>> {
         return flow {
@@ -43,4 +43,5 @@ class ApiRepository @Inject constructor(private val apiService: ApiService) : Ba
             ) })
         }.flowOn(Dispatchers.IO)
     }
+    //endregion
 }
