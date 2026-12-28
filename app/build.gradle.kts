@@ -17,7 +17,7 @@ android {
         minSdk = 34
         targetSdk = 37
         versionCode = 1
-        versionName = "1.0"
+        versionName = "1.1"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -27,6 +27,13 @@ android {
             optimization {
                 enable = false
             }
+            buildConfigField("String", "BASE_URL", "\"https://jasonandbrandycreations.com/api/\"")
+        }
+        debug {
+            optimization {
+                enable = false
+            }
+            buildConfigField("String", "BASE_URL", "\"https://jasonandbrandycreations.com/api/\"")
         }
     }
     compileOptions {
@@ -35,6 +42,7 @@ android {
     }
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 }
 
@@ -68,7 +76,8 @@ dependencies {
     implementation(libs.converter.gson)
     implementation(libs.converter.scalars)
     implementation(libs.adapter.rxjava2)
-
+    implementation(platform(libs.firebase.bom))
+    implementation(libs.firebase.analytics)
     implementation(libs.androidx.room.runtime)
     implementation(libs.androidx.room.ktx)
     ksp(libs.androidx.room.compiler)

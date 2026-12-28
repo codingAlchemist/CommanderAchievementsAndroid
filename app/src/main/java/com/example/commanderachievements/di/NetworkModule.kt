@@ -1,6 +1,7 @@
 package com.example.commanderachievements.di
 
 import android.content.Context
+import com.example.commanderachievements.BuildConfig
 import com.example.commanderachievements.api.ApiService
 import dagger.Module
 import dagger.Provides
@@ -22,8 +23,6 @@ import javax.inject.Singleton
 @Module
 @InstallIn(SingletonComponent::class)
 object NetworkModule {
-    private const val BASE_URL = "https://jasonandbrandycreations.com/api/"
-    private const val BASE_URL_LOCAL = "http://10.0.2.2:3000/api/"
     private fun bodyToString(request: Request): String? {
         return try {
             val copy: Request = request.newBuilder().build()
@@ -58,7 +57,7 @@ object NetworkModule {
         gsonConverterFactory: GsonConverterFactory
     ): Retrofit {
         return Retrofit.Builder()
-            .baseUrl(BASE_URL)
+            .baseUrl(BuildConfig.BASE_URL)
             .client(okHttpClient)
             .addConverterFactory(gsonConverterFactory)
             .addCallAdapterFactory(RxJava2CallAdapterFactory.createWithScheduler(Schedulers.io()))
