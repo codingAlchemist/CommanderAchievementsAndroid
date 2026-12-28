@@ -3,6 +3,8 @@
 package com.example.commanderachievements.views
 
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -21,6 +23,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.ImeAction
@@ -36,6 +39,7 @@ fun GameCreationView(
     onBackClick: () -> Unit = {},
     onStartGame: (List<String>) -> Unit = {}
 ) {
+    val focusManager = LocalFocusManager.current
     var playerCount by remember { mutableIntStateOf(4) }
     var playerNameInput by remember { mutableStateOf("") }
     var players by remember { mutableStateOf(emptyList<String>()) }
@@ -183,6 +187,12 @@ fun GameCreationView(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(paddingValues)
+                    .clickable(
+                        interactionSource = remember { MutableInteractionSource() },
+                        indication = null
+                    ) {
+                        focusManager.clearFocus()
+                    }
                     .verticalScroll(rememberScrollState())
                     .padding(16.dp),
                 verticalArrangement = Arrangement.spacedBy(16.dp)
